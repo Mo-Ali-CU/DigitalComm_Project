@@ -57,6 +57,20 @@ switch part
         cfg.stageFrames = 80;
         cfg.stageSnrDB = 12;
 
+    case 'part4'
+        cfg.resultsDir = fullfile(root, 'results', 'part4');
+        cfg.maxErrors  = 200;                    % stop an Eb/N0 point after this many bit errors
+        cfg.batch      = 200;                    % code blocks per batch
+        % SNR = Eb/N0 per INFORMATION bit.  t = errors the code corrects.
+        code = @(name, scheme, type, n, k, t, snrDB, maxBlocks) struct('name', name, ...
+            'scheme', scheme, 'type', type, 'n', n, 'k', k, 't', t, ...
+            'snrDB', snrDB, 'maxBlocks', maxBlocks);
+        cfg.codes = [ ...
+            code('BPSK + (7,4) Hamming',    'BPSK',  'hamming',  7,   4,  1, 0:1:10, 2e5), ...
+            code('BPSK + (15,11) Hamming',  'BPSK',  'hamming', 15,  11,  1, 0:1:10, 2e5), ...
+            code('16-QAM + (255,131) BCH',  '16QAM', 'bch',    255, 131, 18, 0:1:9,  2e3), ...
+            code('QPSK + (255,131) BCH',    'QPSK',  'bch',    255, 131, 18, 0:1:9,  2e3)];
+
     otherwise
         error('Unknown part: %s', part);
 end

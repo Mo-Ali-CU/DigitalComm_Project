@@ -1,7 +1,7 @@
-# Digital Communications – Modulation Project (Parts 1, 2, 3)
+# Digital Communications – Modulation Project (Parts 1, 2, 3, 4)
 
-Run `main.m` (MATLAB, no toolboxes needed). Plots are saved to `results/part1|part2|part3`.
-You can also run one part only: `runPart1`, `runPart2`, `runPart3` (add the folders to the path first, as `main.m` does).
+Run `main.m` (MATLAB, no toolboxes needed). Plots are saved to `results/part1|part2|part3|part4`.
+You can also run one part only: `runPart1`, `runPart2`, `runPart3`, `runPart4` (add the folders to the path first, as `main.m` does).
 All parameters (bits, SNR range, frames, seeds ...) are in `config.m`.
 
 ## Structure
@@ -18,6 +18,8 @@ core/                  shared by all parts (one copy of everything)
 part1_awgn/            runPart1, plotQpskGrayVsNonGray, plotBfskPsd
 part2_rayleigh/        runPart2, plotRayleighCheck, plotConstellations, plotEyeDiagrams,
                        plotAwgnVsRayleigh, plotSerAll
+part4_coding/          runPart4, simulateCodedLink, codedTheory, channelEncode/Decode,
+                       bchSetup/bchEncodeOwn/bchDecodeOwn (toolbox-free BCH), plot*
 part3_ofdm/            runPart3, simulateOfdmPoint, finishPart3, plotOfdmBer, plotOfdmStages
                        repetitionEncode/Decode, interleaveIndex,
                        ofdmMap/Demap, ofdmModulate/Demodulate, ofdmChannel, displayName
@@ -42,3 +44,11 @@ Schemes: `'BPSK' 'QPSK' 'QPSK_NonGray' '8PSK' '16QAM' 'BFSK'`.
 | P1 `BFSK.m` | `core/` (BFSK scheme) + `part1_awgn/plotBfskPsd` |
 | P2 `plotBerAll/Each/...`, `saveFig` | `core/` (shared with Part 1) and `part2_rayleigh/` |
 | P3 `Project3.m` | `part3_ofdm/` (split into blocks) |
+| P4 `main_part4.m` | `part4_coding/` (`runPart4`, `simulateCodedLink`, `codedTheory`, plots) |
+| P4 `simCoded` (own noise, own Eb, `mapper`/`demapper`) | `simulateCodedLink` using `core/modulate`, `transmit`, `demodulate` |
+| P4 `QPSK_Gray` | `'QPSK'` |
+
+## Part 4 notes
+* Hamming uses MATLAB `encode`/`decode`. BCH uses `bchenc`/`bchdec` if the Communications Toolbox
+  is installed; otherwise the toolbox-free `bchEncodeOwn`/`bchDecodeOwn` (same (255,131) code, t = 18).
+* Eb/N0 is per information bit: modulate() gives Ec = 1, so N0 = 1 / (R * Eb/N0), R = k/n.
