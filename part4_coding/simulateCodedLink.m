@@ -3,6 +3,7 @@ function ber = simulateCodedLink(code, ebNoDB, cfg)
 %   Eb/N0 is the energy per INFORMATION bit:  Ec = R*Eb  (R = k/n).
 %   MODULATE gives Ec = 1 (energy per coded bit), so  N0 = Ec / (R * Eb/N0).
 %   Stops after cfg.maxErrors bit errors or code.maxBlocks blocks.
+%   Returns the measured BER; 0 means no error was seen (the plots hide such points).
 k    = bitsPerSymbol(code.scheme);
 R    = code.k / code.n;
 N0   = cfg.Eb / (R * 10^(ebNoDB/10));
@@ -21,5 +22,5 @@ while nErr < cfg.maxErrors && nBlk < code.maxBlocks
     nBit = nBit + numel(msg);
     nBlk = nBlk + cfg.batch;
 end
-ber = max(nErr, 0.5) / nBit;                         % (0.5 floor keeps zero-error points on the log axis)
+ber = nErr / nBit;                                   % no made-up floor: 0 -> not drawn (maskZeros in the plots)
 end

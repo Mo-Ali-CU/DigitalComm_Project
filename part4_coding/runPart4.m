@@ -34,5 +34,12 @@ for i = 1:nC
     fprintf('Asymptotic coding gain %-22s hard decision R(t+1) = %5.2f dB | soft R*dmin = %5.2f dB\n', ...
         c.name, 10*log10(R*(c.t+1)), 10*log10(R*dmin));
 end
+for i = 1:2                                      % Hamming: where does coding start to pay off?
+    c = cfg.codes(i);  g = 0:0.05:12;
+    th = codedTheory(c, g);  un = berTheory(c.scheme, g, 'awgn');
+    xo = g(find(th < un, 1));                    % coded curve drops below uncoded
+    gain = interp1(log10(un), g, -5) - interp1(log10(th), g, -5);
+    fprintf('%-24s crosses uncoded BPSK at %.1f dB | gain at BER 1e-5 = %.2f dB\n', c.name, xo, gain);
+end
 fprintf('Part 4 results saved in %s\n', cfg.resultsDir);
 end

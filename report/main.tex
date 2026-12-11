@@ -1,0 +1,799 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------
+%  Packages
+% ---------------------------------------------------------------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{uniblue}{RGB}{20,55,110}
+
+% ---------------------------------------------------------------
+%  Style
+% ---------------------------------------------------------------
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=0.2em,topsep=0.3em}
+
+\titleformat{\section}{\Large\bfseries\color{uniblue}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{uniblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.5em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Digital Communications -- Project Report}
+\fancyhead[R]{\small Cairo University}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Short commands
+\newcommand{\EbNo}{E_b/N_0}
+\newcommand{\Q}{\operatorname{Q}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ---------------------------------------------------------------
+%  Team information  (EDIT HERE)
+% ---------------------------------------------------------------
+\newcommand{\memberA}{Mohamed Ali Waheed}
+\newcommand{\memberB}{Zyad Yasser Mohamed Ahmed}
+\newcommand{\memberC}{Bassel Sherif Hameed}
+\newcommand{\idA}{91240677}
+\newcommand{\idB}{91240334}
+\newcommand{\idC}{91240202}
+
+% TikZ styles for the block diagrams
+\tikzset{
+  blk/.style={draw=uniblue,fill=uniblue!8,rounded corners=2pt,minimum height=0.9cm,
+              minimum width=1.9cm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2.2mm]},thick}
+}
+
+\begin{document}
+
+% ===============================================================
+%  TITLE PAGE
+% ===============================================================
+\begin{titlepage}
+\centering
+\begin{minipage}[c]{0.2\textwidth}\centering
+\IfFileExists{logos/university.jpg}{\includegraphics[height=2.8cm]{logos/university.jpg}}{\fbox{\parbox[c][2.4cm][c]{2.2cm}{\centering\scriptsize University\\logo}}}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.54\textwidth}\centering
+{\Large\bfseries Cairo University\\[2pt] Faculty of Engineering}\\[4pt]
+{\normalsize Electronics and Electrical Communications\\Engineering Department}\\[2pt]
+{\normalsize Third Year -- Digital Communications}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.2\textwidth}\centering
+\IfFileExists{logos/department.jpg}{\includegraphics[height=2.6cm]{logos/department.jpg}}{\fbox{\parbox[c][2.4cm][c]{2.2cm}{\centering\scriptsize Department\\logo}}}
+\end{minipage}
+
+\vspace{2.6cm}
+\rule{\textwidth}{1.2pt}\\[0.5cm]
+{\Huge\bfseries\color{uniblue} Digital Modulation over AWGN and Fading Channels, OFDM, and Channel Coding}\\[0.5cm]
+\rule{\textwidth}{1.2pt}\\[0.8cm]
+{\Large Project Report -- Parts 1 to 4}
+
+\vspace{2.2cm}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Name} & & \textbf{ID} & \textbf{Section}\\
+\midrule
+\memberA & & \idA & 3\\
+\memberB & & \idB & 2\\
+\memberC & & \idC & 1\\
+\bottomrule
+\end{tabular}
+
+\vfill
+{\large December 2026}
+\end{titlepage}
+
+% ===============================================================
+%  ABSTRACT
+% ===============================================================
+\begin{abstract}
+\noindent
+In this project we simulate a digital communication link in MATLAB and look at how it behaves in four situations.
+First, we send BPSK, QPSK, 8PSK, 16-QAM and BFSK over an AWGN channel and compare the bit error rate (BER) with theory.
+Second, we repeat BPSK, QPSK and 16-QAM over a Rayleigh flat fading channel.
+Third, we build an OFDM system with 256 subcarriers, an interleaver and a rate-1/5 repetition code, and test it on flat and frequency-selective fading.
+Finally, we add block codes: (7,4) and (15,11) Hamming codes with BPSK, and a (255,131) BCH code with 16-QAM and QPSK.
+The simulated curves match the theory in every part.
+The results show what higher-order modulation costs, how much fading hurts, how coding with an interleaver gives diversity, and how much gain block codes give.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ===============================================================
+%  1. INTRODUCTION
+% ===============================================================
+\section{Introduction}
+
+\subsection{Aim of the project}
+The goal is to understand how a digital link works by building one. We followed the four project handouts:
+
+\begin{enumerate}
+  \item Part 1: single carrier over AWGN (BPSK, QPSK, 8PSK, 16-QAM, BFSK).
+  \item Part 2: BPSK, QPSK and 16-QAM over Rayleigh flat fading.
+  \item Part 3: OFDM with a 256-point IFFT, cyclic prefix, interleaver and repetition code, over flat and frequency-selective fading.
+  \item Part 4: BPSK with Hamming codes, and 16-QAM and QPSK with a BCH code.
+\end{enumerate}
+
+\subsection{Tools and how to run the code}
+All simulations are written in MATLAB.
+No special toolbox is needed: where MATLAB's \code{bchenc} and \code{bchdec} are not installed, the project uses its own BCH encoder and decoder for the same code.
+The file \code{main.m} runs the whole project and saves all figures in the \code{results} folder.
+Every simulation parameter (number of bits, SNR range, number of frames, random seed) is stored in one file, \code{config.m}.
+A fixed random seed is used, so the results are the same every time the code is run.
+The structure of the code is given in Appendix~\ref{app:code}.
+
+\subsection{Structure of the report}
+Section~\ref{sec:framework} describes the common simulation framework.
+Sections~\ref{sec:part1} to~\ref{sec:part4} present the four parts.
+Each section gives the method, the results and our comments.
+Section~\ref{sec:conclusion} gives the conclusions.
+
+% ===============================================================
+%  2. FRAMEWORK
+% ===============================================================
+\section{Simulation framework}
+\label{sec:framework}
+
+\subsection{Baseband model}
+All simulations use the \emph{baseband equivalent} system, so no carrier is simulated.
+The system is shown in Fig.~\ref{fig:chain}.
+The received symbol is
+\begin{equation}
+  y_k = h_k\,x_k + n_k ,
+  \label{eq:model}
+\end{equation}
+where $x_k$ is the transmitted symbol, $h_k$ is the channel gain and $n_k$ is complex noise.
+For the AWGN channel (Part~1) we use $h_k = 1$.
+For Rayleigh fading (Parts~2 and~3) $h_k = h_I + j h_Q$, where $h_I$ and $h_Q$ are independent Gaussian variables with zero mean and variance $1/2$.
+Then $|h_k|$ has a Rayleigh distribution, the phase is uniform in $[0,2\pi]$ and $E\{|h_k|^2\}=1$.
+The noise is $n_k = n_I + j n_Q$ with $n_I,n_Q \sim \mathcal{N}(0,N_0/2)$.
+Both are generated with the MATLAB command \code{randn}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.55cm]
+  \node[blk] (a) {Data\\bits};
+  \node[blk,right=of a] (b) {Mapper};
+  \node[blk,right=of b] (c) {Channel\\$y=hx+n$};
+  \node[blk,right=of c] (d) {Equalizer\\$r=y/h$};
+  \node[blk,right=of d] (e) {Demapper};
+  \node[blk,right=of e] (f) {BER\\calculator};
+  \foreach \i/\j in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\i)--(\j);
+\end{tikzpicture}
+\caption{Single-carrier communication system used in Parts 1, 2 and 4.}
+\label{fig:chain}
+\end{figure}
+
+\subsection{Constellations}
+Every modulator is scaled so that the energy per bit is $E_b=1$.
+Then the noise power is simply $N_0 = 1/(\EbNo)$, and the SNR in all single-carrier parts is $\EbNo$.
+Table~\ref{tab:const} lists the constellations.
+BPSK, QPSK, 8PSK and 16-QAM use Gray mapping, so that neighbouring symbols differ by only one bit.
+For BFSK, bit 0 is sent on the first basis function and bit 1 on the second one (see Section~\ref{sec:bfsk}).
+
+\begin{table}[htbp]
+\centering
+\caption{Constellations used in the project (all scaled to $E_b=1$).}
+\label{tab:const}
+\begin{tabular}{lccp{7.2cm}}
+\toprule
+Scheme & Bits/symbol & $E_s$ & Symbol values\\
+\midrule
+BPSK   & 1 & 1 & $0\to-1$, $1\to+1$\\
+QPSK (Gray)  & 2 & 2 & $(\pm1\pm j)$; first bit on I, second bit on Q\\
+QPSK (non-Gray) & 2 & 2 & $00\to-1-j$, $01\to-1+j$, $10\to+1+j$, $11\to+1-j$\\
+8PSK   & 3 & 3 & 8 points on a circle of radius $\sqrt{3}$, Gray order\\
+16-QAM & 4 & 4 & I and Q levels $\{-3,-1,+1,+3\}/\sqrt{2.5}$, Gray order\\
+BFSK   & 1 & 1 & bit 0 $\to 1$ (axis $\phi_1$), bit 1 $\to j$ (axis $\phi_2$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Receiver and BER measurement}
+The receiver knows the channel. It removes the channel gain by \emph{channel inversion} $r_k=y_k/h_k$ and then takes a hard decision to the nearest constellation point.
+The BER is the number of wrong bits divided by the number of transmitted bits.
+For each SNR point the simulation is a Monte-Carlo experiment: random bits are sent, the errors are counted and the ratio is computed.
+The number of bits is large enough to give a smooth curve (see Table~\ref{tab:params}).
+
+\subsection{Simulation parameters}
+\begin{table}[htbp]
+\centering
+\caption{Main simulation parameters (from \code{config.m}).}
+\label{tab:params}
+\begin{tabular}{llp{7.3cm}}
+\toprule
+Part & Item & Value\\
+\midrule
+1 & Bits per point & 120\,000\\
+  & $\EbNo$ range & $-2$ to $10$ dB, step 1 dB\\
+\addlinespace
+2 & Bits per point & $10^6$\\
+  & $\EbNo$ range & 0 to 30 dB, step 2 dB\\
+\addlinespace
+3 & Subcarriers / IFFT size & 256\\
+  & Cyclic prefix & 16 samples\\
+  & SNR range ($E_s/N_0$) & 0 to 16 dB, step 2 dB\\
+  & OFDM symbols per point & at least 10\,000, at most 120\,000; stop after 400 errors\\
+\addlinespace
+4 & $\EbNo$ range & 0 to 10 dB (Hamming), 0 to 9 dB (BCH), step 1 dB\\
+  & Stop rule & 200 bit errors, or $2\times10^5$ blocks (Hamming) / $2\times10^3$ blocks (BCH)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===============================================================
+%  3. PART 1
+% ===============================================================
+\section{Part 1: Single carrier over an AWGN channel}
+\label{sec:part1}
+
+\subsection{Theoretical BER}
+Let $\gamma = \EbNo$ (linear value). The theoretical BER formulas used for comparison are:
+\begin{align}
+  P_b^{\text{BPSK}} = P_b^{\text{QPSK}} &= \tfrac12 \operatorname{erfc}\!\big(\sqrt{\gamma}\big) = \Q\!\big(\sqrt{2\gamma}\big),\\
+  P_b^{\text{8PSK}} &\approx \tfrac13 \operatorname{erfc}\!\big(\sqrt{3\gamma}\,\sin(\pi/8)\big),\\
+  P_b^{\text{16-QAM}} &\approx \tfrac38\operatorname{erfc}\!\big(a\big)+\tfrac14\operatorname{erfc}\!\big(3a\big)-\tfrac18\operatorname{erfc}\!\big(5a\big),\quad a=\sqrt{0.4\gamma},\\
+  P_b^{\text{BFSK}} &= \tfrac12 \operatorname{erfc}\!\big(\sqrt{\gamma/2}\big) = \Q\!\big(\sqrt{\gamma}\big).
+\end{align}
+The 8PSK and 16-QAM formulas are tight approximations for Gray mapping (one symbol error gives about one bit error; for 8PSK $P_b\approx P_s/3$).
+BPSK, QPSK and BFSK are exact.
+
+\subsection{Results}
+Figure~\ref{fig:p1all} shows the simulated BER (markers) together with the theory (lines).
+The BFSK curve is shown in Fig.~\ref{fig:p1bfsk}.
+The separate curve of each scheme is given in Appendix~\ref{app:figs}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p1_ber_all_awgn.png}
+\caption{BER versus $\EbNo$ over the AWGN channel for BPSK, QPSK, 8PSK and 16-QAM. Markers: simulation. Lines: theory.}
+\label{fig:p1all}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{$\EbNo$ (dB) needed to reach a given BER over AWGN, computed from the theoretical formulas.}
+\label{tab:p1snr}
+\begin{tabular}{lcccc}
+\toprule
+BER & BPSK / QPSK & BFSK & 8PSK & 16-QAM\\
+\midrule
+$10^{-3}$ & 6.8 & 9.8 & 10.0 & 10.5\\
+$10^{-5}$ & 9.6 & 12.6 & 13.0 & 13.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Comments.}
+\begin{itemize}
+  \item Simulation and theory agree. The markers follow the theoretical lines for all schemes. At high SNR (above about 8~dB) a few points move away from the line. This is not a model error: with 120\,000 bits and a BER near $10^{-5}$ we count only one or two errors, so the estimate is noisy.
+  \item BPSK and QPSK have the same BER. QPSK is two independent BPSK signals on the I and Q axes, and each bit has the same energy $E_b$. QPSK therefore sends twice as many bits per symbol with no loss in BER versus $\EbNo$.
+  \item Higher-order schemes need more energy. To reach a BER of $10^{-3}$, 8PSK needs about 3.2~dB and 16-QAM about 3.7~dB more $\EbNo$ than BPSK (Table~\ref{tab:p1snr}). The points of the constellation are closer to each other for the same energy per bit. In exchange, they carry 3 and 4 bits per symbol, so they use less bandwidth.
+  \item 16-QAM is slightly worse than 8PSK at the same $\EbNo$, because the symbols inside the square have smaller distance to their neighbours than the symbols on a circle with equal energy.
+\end{itemize}
+
+\subsection{QPSK: Gray mapping and non-Gray mapping}
+Figure~\ref{fig:p1gray} compares the QPSK constellation of Fig.~2 in the handout (Gray) with the one of Fig.~3 (non-Gray, see Table~\ref{tab:const}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/p1_qpsk_gray_vs_nongray.png}
+\caption{QPSK BER with Gray mapping and with the non-Gray mapping of the handout.}
+\label{fig:p1gray}
+\end{figure}
+
+\paragraph{Comments.}
+Both mappings use the same four points, so the symbol error rate is the same.
+The difference is only in the number of bit errors per symbol error.
+With Gray mapping, every neighbouring point differs by one bit, so a typical symbol error gives one bit error.
+In the non-Gray mapping, the two neighbours that are side by side horizontally ($00$--$11$ and $01$--$10$) differ by two bits.
+For an equal probability $p$ of choosing each of the two nearest neighbours, Gray mapping gives on average $p$ bit errors per bit, while the non-Gray mapping gives $1.5p$.
+The simulation confirms this: at medium SNR (for example 4~dB) the non-Gray BER is about 1.5 times larger than the Gray BER.
+At the highest SNR values the curves touch because we count only a few errors.
+So Gray mapping lowers the BER at no extra cost, and there is no reason not to use it.
+
+\subsection{BFSK}
+\label{sec:bfsk}
+The BFSK signal set is
+\begin{equation}
+  s_i(t)=\sqrt{\frac{2E_b}{T_b}}\cos(2\pi f_i t),\quad 0\le t\le T_b,\qquad f_i=\frac{n_c+i}{T_b},\; i=1,2 .
+\end{equation}
+
+\paragraph{Basis functions.}
+The two frequencies are separated by $1/T_b$, so the two signals are orthogonal over one bit.
+The orthonormal basis functions are
+\begin{equation}
+  \phi_i(t)=\sqrt{\frac{2}{T_b}}\cos(2\pi f_i t),\quad 0\le t\le T_b,\; i=1,2,
+\end{equation}
+and $s_i(t)=\sqrt{E_b}\,\phi_i(t)$. The signal space is two-dimensional: the points are $(\sqrt{E_b},0)$ and $(0,\sqrt{E_b})$, at a distance $\sqrt{2E_b}$.
+
+\paragraph{Baseband equivalent.}
+We take the carrier frequency $f_c=f_1=(n_c+1)/T_b$. Then $s_i(t)=\mathrm{Re}\{s_i^{b}(t)\,e^{j2\pi f_c t}\}$ with
+\begin{equation}
+  s_1^{b}(t)=\sqrt{\frac{2E_b}{T_b}},\qquad
+  s_2^{b}(t)=\sqrt{\frac{2E_b}{T_b}}\;e^{\,j2\pi t/T_b},\qquad 0\le t\le T_b .
+\end{equation}
+So bit 0 is a constant and bit 1 is a complex tone at $1/T_b$.
+
+\paragraph{BER.}
+In the simulation, the two correlator outputs are modelled as the real and imaginary parts of the symbol. The detector chooses the larger one.
+The theoretical BER is $\Q(\sqrt{\EbNo})$, which is 3~dB worse than BPSK because the distance between the two points is smaller for the same $E_b$.
+Figure~\ref{fig:p1bfsk} shows that the simulation follows the theory, and Table~\ref{tab:p1snr} confirms the 3~dB difference with BPSK.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p1_ber_BFSK_awgn.png}
+  \caption{BER of BFSK.}
+  \label{fig:p1bfsk}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p1_bfsk_psd.png}
+  \caption{Simulated baseband PSD.}
+  \label{fig:p1psd}
+\end{subfigure}
+\caption{BFSK over AWGN: BER and power spectral density.}
+\end{figure}
+
+\paragraph{Power spectral density.}
+The PSD is estimated from the baseband waveform. We use 200 frames of 256 random bits, 32 samples per bit, and a 4096-point FFT.
+The periodograms $|X(f)|^2/(L F_s)$ of the frames are averaged.
+Figure~\ref{fig:p1psd} shows the result.
+The spectrum has two strong spectral lines at the two tone frequencies ($0$ and $1/T_b$ on the axis), because the signal contains a constant part for each tone.
+Between the lines there is a smooth lobe, and outside there are side lobes that fall quickly (the first ones are near $-27$~dB).
+The main part of the power is therefore inside a bandwidth of about $2/T_b$ around the two tones.
+
+\FloatBarrier
+% ===============================================================
+%  4. PART 2
+% ===============================================================
+\section{Part 2: Rayleigh flat fading channel}
+\label{sec:part2}
+
+\subsection{Method}
+We follow the steps of the handout: generate random bits, map them, generate the complex channel $h_I+jh_Q$ and complex noise, compute $y_k=h_kx_k+n_k$, compensate the channel ($r_k=y_k/h_k$), take the hard decision, compute the BER, and repeat for each SNR.
+Each symbol has its own independent fading value (fast fading).
+BPSK, QPSK and 16-QAM are used with $10^6$ bits per SNR point.
+
+\paragraph{Check of the channel.}
+Before using the channel we checked it.
+Figure~\ref{fig:p2check} compares the histogram of $|h|$ with the Rayleigh density $2x\,e^{-x^2}$, and the histogram of the phase with the uniform density.
+Both match, so the channel generator is correct.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/p2_rayleigh_check.png}
+\caption{Check of the generated channel: amplitude (left) and phase (right).}
+\label{fig:p2check}
+\end{figure}
+
+\subsection{Theoretical BER}
+The BER over fading is the AWGN BER averaged over the distribution of $|h|^2$, which is exponential with mean 1.
+For BPSK and QPSK this gives
+\begin{equation}
+  P_b=\frac12\left(1-\sqrt{\frac{\gamma}{1+\gamma}}\right)\approx\frac{1}{4\gamma}\quad(\gamma\gg1).
+\end{equation}
+For 16-QAM we average the approximate AWGN formula in the same way; at high SNR, $P_b\approx 0.5/\gamma$.
+In the code this average is computed by numerical integration.
+
+\subsection{Results}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p2_ber_all_rayleigh.png}
+\caption{BER versus $\EbNo$ over a Rayleigh flat fading channel. Markers: simulation. Lines: theory.}
+\label{fig:p2all}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{$\EbNo$ (dB) needed for a given BER, AWGN compared with Rayleigh fading (theory).}
+\label{tab:p2snr}
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{BPSK / QPSK} & \multicolumn{2}{c}{16-QAM}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+BER & AWGN & Rayleigh & AWGN & Rayleigh\\
+\midrule
+$10^{-3}$ & 6.8 & 24.0 & 10.5 & 27.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Comments.}
+\begin{itemize}
+  \item Simulation and theory agree for all three schemes (Fig.~\ref{fig:p2all}).
+  \item BPSK and QPSK are equal again. The two curves lie on top of each other, as in the AWGN case.
+  \item 16-QAM is about 3~dB worse than BPSK/QPSK at high SNR. This follows from the theory: $0.5/\gamma$ against $0.25/\gamma$ is a factor of 2, which is 3~dB.
+  \item Fading is very costly. The BER falls only by a factor of 10 for every 10~dB of extra SNR (a straight line with a small slope), while over AWGN it falls much faster. To reach a BER of $10^{-3}$, BPSK needs about 24~dB with fading, but only 6.8~dB without fading: a loss of about 17~dB (Table~\ref{tab:p2snr}).
+  \item Why? Most errors happen when the channel is in a deep fade ($|h|$ small). Then the symbol is almost lost in the noise, and the equalizer $y/h$ also amplifies the noise.
+\end{itemize}
+
+\subsection{AWGN compared with Rayleigh}
+Figure~\ref{fig:p2vs} puts both channels on one graph.
+The AWGN curves drop steeply (a ``waterfall''), and the Rayleigh curves are straight lines with a small slope.
+The distance between the two sets of curves grows with the SNR.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p2_awgn_vs_rayleigh.png}
+\caption{AWGN (solid) and Rayleigh fading (dashed) for BPSK, QPSK and 16-QAM.}
+\label{fig:p2vs}
+\end{figure}
+
+\subsection{Constellations and eye diagrams}
+Figure~\ref{fig:p2const} shows the transmitted constellation, the received samples before equalization, and the samples after channel inversion at $\EbNo=15$~dB.
+Before equalization, the points form one cloud, because the channel changes both the amplitude and the phase of every symbol.
+After channel inversion the clusters are visible again.
+A few points lie far from the clusters. They come from symbols that were sent when $|h|$ was small, and they are the ones that cause the bit errors.
+The clusters of 16-QAM are much closer to each other than the ones of BPSK, which explains its higher BER.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/p2_constellations.png}
+\caption{Constellations of BPSK, QPSK and 16-QAM: transmitted, received, and after channel inversion ($\EbNo=15$~dB).}
+\label{fig:p2const}
+\end{figure}
+
+Figure~\ref{fig:p2eye} shows eye diagrams of the in-phase branch.
+They are drawn from the symbols with a raised-cosine pulse (roll-off 0.5, 8 samples per symbol).
+Without noise the eyes are wide open: two levels for BPSK and QPSK, and four levels (three eyes) for 16-QAM.
+With fading and noise at 15~dB, the eyes are partly closed.
+The 16-QAM eye is the most closed, because its levels are close to each other.
+Some traces go far outside the eye. They belong to deep fades.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/p2_eye_diagrams.png}
+\caption{Eye diagrams (I branch): without noise (left) and after Rayleigh fading with channel inversion at $\EbNo=15$~dB (right).}
+\label{fig:p2eye}
+\end{figure}
+
+\FloatBarrier
+% ===============================================================
+%  5. PART 3
+% ===============================================================
+\section{Part 3: OFDM system}
+\label{sec:part3}
+
+\subsection{System description}
+The OFDM transmitter and receiver are shown in Fig.~\ref{fig:ofdm}.
+BPSK and 16-QAM are simulated, each with two channel models and with or without coding, so there are four cases for each modulation.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % transmitter (top row, left to right)
+  \node[blk,minimum width=1.7cm] (t1) at (0,0)     {Data\\bits};
+  \node[blk,minimum width=1.7cm] (t2) at (2.3,0)   {Repetition\\code};
+  \node[blk,minimum width=1.7cm] (t3) at (4.6,0)   {Inter-\\leaver};
+  \node[blk,minimum width=1.7cm] (t4) at (6.9,0)   {Mapper};
+  \node[blk,minimum width=1.7cm] (t5) at (9.2,0)   {256-point\\IFFT};
+  \node[blk,minimum width=1.7cm] (t6) at (11.5,0)  {Add\\prefix};
+  % channel (middle, right)
+  \node[blk,minimum width=3.2cm] (ch) at (11.5,-2.1) {Channel\\fading $+$ AWGN};
+  % receiver (bottom row, right to left)
+  \node[blk,minimum width=1.7cm] (r1) at (11.5,-4.2) {Remove prefix\\$+$ FFT};
+  \node[blk,minimum width=1.7cm] (r2) at (9.2,-4.2)  {Equalizer\\$Y/H$};
+  \node[blk,minimum width=1.7cm] (r3) at (6.9,-4.2)  {Demapper};
+  \node[blk,minimum width=1.7cm] (r4) at (4.6,-4.2)  {De-\\interleaver};
+  \node[blk,minimum width=1.7cm] (r5) at (2.3,-4.2)  {Decoder\\(majority)};
+  \node[blk,minimum width=1.7cm] (r6) at (0,-4.2)    {Estimated\\bits};
+  \foreach \i/\j in {t1/t2,t2/t3,t3/t4,t4/t5,t5/t6} \draw[arr] (\i)--(\j);
+  \draw[arr] (t6)--(ch);
+  \draw[arr] (ch)--(r1);
+  \foreach \i/\j in {r1/r2,r2/r3,r3/r4,r4/r5,r5/r6} \draw[arr] (\i)--(\j);
+  \node[font=\small\bfseries] at (0,-1.15) [anchor=west] {Transmitter (top)};
+  \node[font=\small\bfseries] at (0,-3.05) [anchor=west] {Receiver (bottom)};
+\end{tikzpicture}
+\caption{OFDM transmitter and receiver.}
+\label{fig:ofdm}
+\end{figure}
+
+\paragraph{Coding.}
+We use either no coding or a rate-1/5 repetition code: each information bit is sent five times.
+The number of information bits per OFDM symbol must be reduced, and zeros are added at the end so that the mapper receives a full block (Table~\ref{tab:ofdm}).
+For example, for BPSK, $51$ information bits become $255$ coded bits, and one zero is added to give $256$.
+
+\begin{table}[htbp]
+\centering
+\caption{Block sizes per OFDM symbol (256 subcarriers).}
+\label{tab:ofdm}
+\begin{tabular}{lccccc}
+\toprule
+Scheme & Bits at mapper & Info bits (no coding) & Info bits (coded) & Zeros added & Interleaver\\
+\midrule
+BPSK   & 256  & 256  & 51  & 1 & $32\times 8$\\
+16-QAM & 1024 & 1024 & 204 & 4 & $32\times 32$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Interleaver.}
+A block interleaver writes the bits by columns and reads them by rows.
+For 16-QAM the size is $32\times32$, as in the handout.
+For BPSK we keep 32 rows, which gives $32\times 8$.
+The interleaver separates the five copies of one bit: neighbouring bits are moved at least 8 subcarriers apart.
+This is important, so that the copies do not go through the same fade.
+
+\paragraph{Mapper, IFFT and prefix.}
+The mapper is the same as in the single-carrier system.
+The symbols are scaled so that the average energy of one subcarrier symbol is $E_s=1$, and therefore the SNR is $E_s/N_0$ in this part.
+A 256-point IFFT creates the time signal, and the last 16 samples are copied to the front as a cyclic prefix.
+
+\paragraph{Channel.}
+Two models are used.
+\begin{itemize}
+  \item \emph{Flat fading:} one Rayleigh gain $h$ per OFDM symbol, equal for all 256 subcarriers.
+  \item \emph{Frequency-selective fading:} each subcarrier has its own independent Rayleigh gain $H_k$. As required in the handout, this is modelled in the frequency domain (the transmitted spectrum is multiplied by $H_k$ before the noise is added).
+\end{itemize}
+
+\paragraph{Receiver.}
+The receiver removes the cyclic prefix, applies the FFT, divides every subcarrier by its channel gain (the channel is known), makes the hard decisions, de-interleaves the bits and removes the padding.
+For the repetition code, it takes a \emph{majority vote} over the five copies of each bit.
+
+\subsection{Results}
+Figure~\ref{fig:p3ber} shows the BER versus SNR for the four cases, for each modulation.
+Each point continues until 400 errors are found, so that the curves are smooth.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p3_ber.png}
+\caption{OFDM BER for BPSK (top) and 16-QAM (bottom): flat and frequency-selective channels, with and without the rate-1/5 repetition code. SNR is $E_s/N_0$.}
+\label{fig:p3ber}
+\end{figure}
+
+\paragraph{Comments.}
+\begin{itemize}
+  \item Without coding, flat and selective fading give the same BER. In both cases every bit sees a Rayleigh fade, and only the average over many fades matters. The two curves lie on top of each other. The BER is high (about $6\times10^{-3}$ for BPSK and $4\times10^{-2}$ for 16-QAM at 16~dB, read from the figure), and it falls slowly, as in Part~2.
+  \item Repetition coding on a flat channel helps only a little. All five copies of a bit see the \emph{same} fade, so if the fade is deep, all five copies are lost together. The code reduces the effect of the noise, but gives no protection against the fade. The BER goes down by a small factor only (BPSK: about $1.5\times10^{-3}$ at 16~dB), and the slope of the curve is almost the same as without coding.
+  \item Repetition coding on a frequency-selective channel helps a lot. The five copies are sent on different subcarriers with independent fades, and the interleaver keeps them apart. It is unlikely that all five are in a deep fade at the same time, so the majority vote usually finds the correct bit. This is \emph{frequency diversity}. The curve is much steeper: for BPSK the BER is about $3\times10^{-6}$ at 16~dB, which is around 3 orders of magnitude lower than without coding.
+  \item 16-QAM shows the same order of the four curves, but the BER is higher at the same $E_s/N_0$, because the symbols are closer to each other (about $9\times10^{-4}$ for the selective channel with coding at 16~dB).
+\end{itemize}
+
+\paragraph{A remark about the comparison.}
+The curves are plotted against $E_s/N_0$ of the transmitted symbols.
+The repetition code sends 5 times more coded bits for the same information, so the energy \emph{per information bit} is about $10\log_{10}5\approx7$~dB higher at the same $E_s/N_0$.
+If the curves were drawn against the energy per information bit, the coded curves would move to the right by about 7~dB.
+Even then the selective channel with coding stays clearly the best, but on the flat channel the code would bring little or no real gain.
+The price of the code is also a data rate that is 5 times lower.
+
+\subsection{Signals inside the transmitter and the receiver}
+To show that every block works, we ran a short simulation of BPSK ($E_s/N_0=12$~dB) and saved the signals after each block.
+Figure~\ref{fig:p3tx} shows the transmitter and Fig.~\ref{fig:p3rx} shows the channel and the receiver.
+The same figures for 16-QAM are in Appendix~\ref{app:figs}.
+
+In Fig.~\ref{fig:p3tx}: (1)~the information bits; (2)~the repetition code, where each bit is repeated 5 times and a zero is added; (3)~the interleaver output, where the repeated pattern is spread; (4)~the BPSK mapper output with the two points $\pm1$; (5)~the IFFT output, the time signal; (6)~the 16 samples of the cyclic prefix, shown in red.
+
+In Fig.~\ref{fig:p3rx}: (7)~the channel gains: the flat channel is one constant value, but the selective channel changes from one subcarrier to the next and has many deep fades; (8)~the signal after the channel; (9)~the subcarrier values after prefix removal and FFT: a cloud with no visible structure; (10)~after equalization, two clear clusters around $\pm1$ appear again; (11)~the demapped and de-interleaved bits match the sent coded bits; (12)~after removing the padding and the majority vote, the decoded bits are the same as the original ones.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p3_bpsk_tx.png}
+\caption{BPSK OFDM transmitter: signals after each block.}
+\label{fig:p3tx}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p3_bpsk_rx.png}
+\caption{BPSK OFDM channel and receiver: signals after each block.}
+\label{fig:p3rx}
+\end{figure}
+
+\FloatBarrier
+% ===============================================================
+%  6. PART 4
+% ===============================================================
+\section{Part 4: Channel coding}
+\label{sec:part4}
+
+\subsection{Method}
+In this part we add block codes to the single-carrier AWGN system of Part~1.
+The chain is: information bits $\to$ encoder $\to$ modulator $\to$ AWGN $\to$ demodulator (hard decision) $\to$ decoder.
+\begin{itemize}
+  \item The Hamming codes use the MATLAB functions \code{encode} and \code{decode}.
+  \item The BCH code uses MATLAB \code{bchenc} and \code{bchdec} when the toolbox is available; otherwise our own BCH encoder and decoder is used for the same $(255,131)$ code.
+  \item $\EbNo$ is the energy per information bit. A code with rate $R=k/n$ sends $n$ coded bits for $k$ information bits, so each coded bit has only the energy $E_c=R\,E_b$. In the code, the noise is $N_0 = 1/(R\cdot\EbNo)$.
+\end{itemize}
+Each point is simulated until 200 bit errors are counted (or until the maximum number of blocks is reached).
+A point where no error was counted cannot be drawn on a log axis, so the simulated curves stop at the last SNR where errors were found (5~dB for QPSK and 8~dB for 16-QAM). The dashed theory lines continue to lower BER.
+
+\paragraph{Theory.}
+For a code that corrects $t$ errors with hard-decision decoding, the BER is approximated by
+\begin{equation}
+  P_b \approx \frac1n \sum_{j=t+1}^{n} j\binom{n}{j}p^{j}(1-p)^{n-j},
+\end{equation}
+where $p$ is the error probability of a coded bit: $p=\Q\big(\sqrt{2R\,\EbNo}\big)$ for BPSK and QPSK, and $p\approx 0.75\,\Q\big(\sqrt{0.8R\,\EbNo}\big)$ for Gray-coded 16-QAM.
+
+\subsection{BPSK with the (7,4) Hamming code}
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p4_hamming_7_4.png}
+  \caption{BPSK + (7,4) Hamming.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p4_hamming_15_11.png}
+  \caption{BPSK + (15,11) Hamming.}
+\end{subfigure}
+\caption{BER of BPSK with Hamming codes: simulation, theory and uncoded BPSK.}
+\label{fig:p4ham}
+\end{figure}
+
+\paragraph{(a) Minimum distance.}
+A $(7,4)$ Hamming code has $d_{\min}=3$.
+Therefore it can detect 2 errors and correct $t=\lfloor (d_{\min}-1)/2\rfloor=1$ error in each block of 7 bits.
+
+\paragraph{(b) Would we recommend it?}
+Figure~\ref{fig:p4ham} (left) shows that the coded system is \emph{worse} than uncoded BPSK at low $\EbNo$ (below about 5--6~dB) and \emph{better} at higher $\EbNo$.
+At low SNR, many blocks have two or more errors, and the code cannot correct them.
+At the same time, each coded bit has only $4/7$ of the energy of an information bit, so there are more channel errors than without coding.
+At high SNR, most blocks have at most one error and the code corrects it.
+The gain is small: the theory gives $10\log_{10}\!\big(R(t+1)\big)=10\log_{10}(\tfrac47\cdot2)\approx0.6$~dB at high SNR, and the formula gives a BER of $10^{-5}$ at about 9.0~dB, compared with 9.6~dB for uncoded BPSK.
+In short: if we only want to lower the BER for the same energy per information bit and we do not care about the transmission time, the code is useful only when the system works at high SNR (above about 6~dB), and then the gain is small (about 0.5~dB). For such a small gain, a stronger code is a better choice.
+
+\subsection{BPSK with the (15,11) Hamming code}
+\paragraph{(c) Minimum distance and recommendation.}
+The $(15,11)$ Hamming code also has $d_{\min}=3$ and corrects $t=1$ error per block.
+Its rate $R=11/15$ is higher, so the energy loss per coded bit is smaller than for the $(7,4)$ code.
+The asymptotic gain is $10\log_{10}(\tfrac{11}{15}\cdot2)\approx1.7$~dB, and the theoretical formula gives a BER of $10^{-5}$ at about 8.3~dB, which is about 1.3~dB better than uncoded BPSK.
+The simulation in Fig.~\ref{fig:p4ham} (right) and Fig.~\ref{fig:p4cmp} confirms this: the code becomes better than uncoded BPSK from about 4~dB, which is earlier than for $(7,4)$.
+In short: yes, this code is more attractive than $(7,4)$ if the transmission time is not important. It gives a larger gain (more than 1~dB) at a lower SNR. Its disadvantage is a longer block (15 bits), so a longer delay, while the decoder is still very simple.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/p4_hamming_compare.png}
+\caption{Comparison of the two Hamming codes and uncoded BPSK.}
+\label{fig:p4cmp}
+\end{figure}
+
+\subsection{16-QAM and QPSK with the (255,131) BCH code}
+The assignment calls this a ``Hamming'' code, but a $(255,131)$ code is a \emph{BCH} code.
+It has a designed correction capability of $t=18$ errors per block of 255 bits, so its minimum distance is $d_{\min}\ge 2t+1=37$.
+The rate is $R=131/255\approx0.51$.
+The coded bits are mapped to 16-QAM and, for comparison, to QPSK.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p4_bch_16qam_vs_qpsk.png}
+\caption{BER of the $(255,131)$ BCH code with 16-QAM and with QPSK. Dashed: theory. Dotted: uncoded.}
+\label{fig:p4bch}
+\end{figure}
+
+\paragraph{Comments.}
+\begin{itemize}
+  \item The code has a ``threshold'' behaviour. The BER is high at low $\EbNo$ (the code is worse than uncoded below about 4~dB for QPSK and about 6.5~dB for 16-QAM), and then it falls very quickly. A BCH code with $t=18$ corrects almost all blocks once the number of channel errors per block is below 18.
+  \item The coding gain is large. At a BER of $10^{-3}$, the coded QPSK needs about 4.6~dB and the coded 16-QAM about 7.8~dB, compared with 6.8~dB and 10.5~dB without coding. This is a gain of about 2 to 3~dB (values read from the figure), much more than the Hamming codes.
+  \item QPSK with BCH is better than 16-QAM with BCH at the same $\EbNo$, by about 3~dB at a BER of $10^{-3}$. It is the same difference as between uncoded QPSK and uncoded 16-QAM: the code improves both, but it does not remove the penalty of the denser constellation.
+  \item Trade-off. 16-QAM sends 4 bits per symbol and QPSK only 2. Therefore, 16-QAM with BCH uses half of the bandwidth (or time) of QPSK with BCH for the same data. We pay for this with about 3~dB more energy.
+  \item Simulation and theory agree well over the whole range where errors were counted.
+\end{itemize}
+
+\FloatBarrier
+% ===============================================================
+%  7. CONCLUSION
+% ===============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+We built a complete simulation of a digital communication system in MATLAB and tested it in four parts. The main results are:
+\begin{enumerate}
+  \item AWGN (Part 1). The simulated BER matches the theory for all schemes. BPSK and QPSK have the same BER. 8PSK and 16-QAM need about 3 to 4~dB more $\EbNo$ at a BER of $10^{-3}$ in exchange for higher spectral efficiency. BFSK is 3~dB worse than BPSK. Gray mapping lowers the QPSK BER by about one third compared with the non-Gray mapping at medium SNR.
+  \item Rayleigh fading (Part 2). Fading changes the shape of the BER curve from a steep waterfall to a line with a small slope. About 17~dB more SNR is needed for a BER of $10^{-3}$. Deep fades cause most of the errors.
+  \item OFDM (Part 3). Without coding, flat and selective fading give the same BER. A repetition code with an interleaver gives a large diversity gain on the frequency-selective channel but only a small gain on the flat channel.
+  \item Coding (Part 4). The $(7,4)$ and $(15,11)$ Hamming codes ($d_{\min}=3$) give small gains (about 0.6~dB and 1.3~dB) and only at high SNR. The $(255,131)$ BCH code gives a gain of 2 to 3~dB. With the same code, QPSK needs about 3~dB less energy than 16-QAM.
+\end{enumerate}
+Possible future work is: soft-decision decoding, channel estimation instead of perfect channel knowledge, and a multipath channel in the time domain for OFDM.
+
+% ===============================================================
+%  REFERENCES
+% ===============================================================
+\begin{thebibliography}{9}
+\bibitem{proakis} J.~G. Proakis and M. Salehi, \emph{Digital Communications}, 5th ed., McGraw-Hill, 2008.
+\bibitem{goldsmith} A. Goldsmith, \emph{Wireless Communications}, Cambridge University Press, 2005.
+\bibitem{lin} S. Lin and D.~J. Costello, \emph{Error Control Coding}, 2nd ed., Pearson Prentice Hall, 2004.
+\bibitem{handout} Cairo University, Faculty of Engineering, \emph{Digital Communications -- Project Handouts, Parts 1 to 4}, 2026/2027.
+\end{thebibliography}
+
+% ===============================================================
+%  APPENDICES
+% ===============================================================
+\appendix
+
+\section{Code structure}
+\label{app:code}
+The code is organised so that every function is written only once and is shared by all parts.
+
+\begin{table}[htbp]
+\centering
+\caption{Folders and main files of the MATLAB project.}
+\begin{tabular}{lp{10.5cm}}
+\toprule
+File / folder & Content\\
+\midrule
+\code{main.m} & runs Parts 1 to 4 and saves the figures\\
+\code{config.m} & all parameters: number of bits, SNR ranges, seeds, OFDM size, code list\\
+\code{core/} & shared functions: \code{modulate}, \code{demodulate}, \code{awgnNoise}, \code{rayleighChannel}, \code{transmit}, \code{equalize}, \code{simulateLink}, \code{sweepSnr}, \code{berTheory} and plotting helpers\\
+\code{part1\_awgn/} & \code{runPart1}, QPSK Gray/non-Gray comparison, BFSK PSD\\
+\code{part2\_rayleigh/} & \code{runPart2}, channel check, constellations, eye diagrams, AWGN versus Rayleigh\\
+\code{part3\_ofdm/} & \code{runPart3}, repetition code, interleaver, OFDM mapper, IFFT/FFT, OFDM channel\\
+\code{part4\_coding/} & \code{runPart4}, coded link simulation, coded theory, own BCH encoder and decoder\\
+\code{results/} & all generated figures\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Additional figures}
+\label{app:figs}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p1_ber_BPSK_awgn.png}\caption{BPSK}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p1_ber_QPSK_awgn.png}\caption{QPSK}
+\end{subfigure}\\[4pt]
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p1_ber_8PSK_awgn.png}\caption{8PSK}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p1_ber_16QAM_awgn.png}\caption{16-QAM}
+\end{subfigure}
+\caption{Part 1: BER of each scheme over AWGN (simulation and theory).}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p2_ber_BPSK_rayleigh.png}\caption{BPSK}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p2_ber_QPSK_rayleigh.png}\caption{QPSK}
+\end{subfigure}\\[4pt]
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p2_ber_16QAM_rayleigh.png}\caption{16-QAM}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+  \includegraphics[width=\textwidth]{figures/p2_ser_all_rayleigh.png}\caption{Symbol error rate (SER) of all schemes}
+\end{subfigure}
+\caption{Part 2: BER of each scheme over Rayleigh fading, and the SER.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p3_16qam_tx.png}
+\caption{16-QAM OFDM transmitter: signals after each block.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/p3_16qam_rx.png}
+\caption{16-QAM OFDM channel and receiver: signals after each block.}
+\end{figure}
+
+\end{document}
